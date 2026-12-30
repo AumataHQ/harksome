@@ -1,0 +1,9 @@
+# Publishes the in-container loopback listener. The Harksome binary binds
+# 127.0.0.1 unless RAILWAY_PUBLIC_DOMAIN is set; this package leaves that unset.
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends socat \
+ && rm -rf /var/lib/apt/lists/*
+USER 65534:65534
+EXPOSE 8080
+CMD ["socat", "TCP-LISTEN:8080,fork,reuseaddr,bind=0.0.0.0", "TCP:127.0.0.1:4317"]

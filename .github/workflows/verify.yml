@@ -1,0 +1,130 @@
+name: Harksome
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Harksome verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: comet_test
+          POSTGRES_PASSWORD: disposable_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d comet_test"
+          --health-interval 3s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://postgres:disposable_ci@localhost:5432/comet_test
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install Rust 1.95.0
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          rustup override set 1.95.0
+      - name: Ensure Node.js >= 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v node >/dev/null 2>&1; then
+            major="$(node -p 'process.versions.node.split(".")[0]')"
+            if [[ "$major" =~ ^[0-9]+$ ]] && (( major >= 24 )); then
+              echo "Using preinstalled Node $(node -v)"
+              exit 0
+            fi
+          fi
+          arch="$(uname -m)"
+          case "$arch" in
+            x86_64) node_arch="x64" ;;
+            aarch64|arm64) node_arch="arm64" ;;
+            *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+          esac
+          cached="$(find /opt/hostedtoolcache/node -maxdepth 4 -path "*/24.*/${node_arch}/bin/node" 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -n "$cached" && -x "$cached" ]]; then
+            dirname "$cached" >> "$GITHUB_PATH"
+            echo "Using cached Node $("$cached" -v)"
+            exit 0
+          fi
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          curl -fsSL "https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt" -o "$tmp_dir/SHASUMS256.txt"
+          entry="$(grep -E "  node-v24\.[0-9]+\.[0-9]+-linux-${node_arch}\.tar\.xz$" "$tmp_dir/SHASUMS256.txt" | head -n 1 || true)"
+          if [[ -z "$entry" ]]; then
+            echo "Failed to locate Node 24 Linux ${node_arch} archive" >&2
+            exit 1
+          fi
+          tarball="${entry##* }"
+          curl -fsSL "https://nodejs.org/dist/latest-v24.x/${tarball}" -o "$tmp_dir/${tarball}"
+          (cd "$tmp_dir" && printf '%s\n' "$entry" | sha256sum -c -)
+          mkdir -p "${RUNNER_TEMP}/node24"
+          tar -xJf "$tmp_dir/${tarball}" --strip-components=1 -C "${RUNNER_TEMP}/node24"
+          echo "${RUNNER_TEMP}/node24/bin" >> "$GITHUB_PATH"
+          echo "Installed Node $("${RUNNER_TEMP}/node24/bin/node" -v)"
+      - name: Verify Node.js >= 24 and Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -v
+          node -e 'const major = Number(process.versions.node.split(".")[0]); if (major < 24) process.exit(1);'
+          if [[ -n "${CHROME_BIN:-}" ]]; then
+            if [[ "$CHROME_BIN" == */* ]]; then
+              chrome="$CHROME_BIN"
+            else
+              chrome="$(type -P "$CHROME_BIN" || true)"
+            fi
+          else
+            chrome="$(type -P google-chrome || true)"
+          fi
+          if [[ -z "$chrome" || ! -x "$chrome" ]]; then
+            echo "Missing Chrome browser (set CHROME_BIN or install google-chrome)" >&2
+            exit 1
+          fi
+          "$chrome" --version
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: Check customer and operator workflows
+        run: |
+          for f in web/*.js; do node --check "$f"; done
+          for f in tests/{customer_data,customer_probe,readiness,self_host,support_queue}_test.py; do python3 -B "$f"; done
+          node tests/saas_onboard_billing_e2e.mjs
+      - name: Check shell script syntax
+        run: |
+          for script in scripts/*.sh; do bash -n "$script"; done
+      - name: Run integration, console API, inbound, Unipile and delivery tests
+        run: bash scripts/test.sh
+      - name: Run real console browser E2E
+        shell: bash
+        env:
+          PGPASSWORD: disposable_ci
+          COMET_BIN: target/debug/comet
+        run: |
+          set -euo pipefail
+          createdb -h 127.0.0.1 -p 5432 -U postgres comet_console_e2e
+          DATABASE_URL="postgres://postgres:disposable_ci@127.0.0.1:5432/comet_console_e2e" \
+            bash scripts/test-console.sh
+      - name: Run repeatable worker restart E2E
+        shell: bash
+        env:
+          PGPASSWORD: disposable_ci
+        run: |
+          set -euo pipefail
+          createdb -h 127.0.0.1 -p 5432 -U postgres comet_e2e
+          python3 -B tests/comet_e2e_test.py -v
+          python3 -B tests/comet_e2e.py \
+            --binary target/debug/comet \
+            --database-url "postgres://postgres:disposable_ci@127.0.0.1:5432/comet_e2e" \
+            --expect-worker

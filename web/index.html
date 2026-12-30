@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#171719">
+<meta name="application-name" content="Harksome">
+<meta name="description" content="Harksome — the CRM for teams that work through AI agents.">
+<title>Harksome</title>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<noscript>Enable JavaScript to open the Harksome console.</noscript>
+
+<main id="entry" hidden>
+  <div class="entry-hare" aria-hidden="true"></div>
+  <div class="entry-shell">
+    <header class="entry-bar">
+      <div class="brand login-brand">
+        <img class="brand-lockup" src="/brand/lockup.svg" width="156" height="41" alt="Harksome">
+      </div>
+    </header>
+    <div class="entry-stage">
+      <section class="login-card" aria-label="Sign in">
+        <div id="emailAccess" hidden>
+          <h1 id="emailTitle">Sign in to Harksome</h1>
+          <p class="muted" id="emailHint" role="status"></p>
+          <form id="emailLogin">
+            <label>Email address
+              <input id="emailAddress" type="email" autocomplete="email" placeholder="you@company.com" maxlength="320" required>
+            </label>
+            <div id="signupFields" hidden>
+              <label>Organization name<input id="companyName" autocomplete="organization" maxlength="96" placeholder="Company or agency"></label>
+              <label>Workspace type<select id="signupKind"><option value="direct">My company</option><option value="agency">Agency managing clients</option></select></label>
+              <small>Use fictional data during preview. Read the <a href="/terms" target="_blank" rel="noopener">preview terms</a> and <a href="/privacy" target="_blank" rel="noopener">data guide</a>.</small>
+            </div>
+            <button class="btn pri login-submit" type="submit">Email me a sign-in link</button>
+          </form>
+          <button class="btn pri login-submit" type="button" id="continueLogin" hidden>Continue <span aria-hidden="true">→</span></button>
+          <button class="login-alt" type="button" id="anotherEmail" hidden>Request another link</button>
+          <button class="login-alt" type="button" id="startTrial" hidden>Start a free trial</button>
+          <button class="login-alt" type="button" id="useToken">Use an owner token</button>
+        </div>
+        <form id="login">
+          <h1>Owner console</h1>
+          <p class="muted">Review proposed outreach, inspect relationships, manage campaigns and control external client access.</p>
+          <label>Owner token
+            <input required name="token" id="token" autocomplete="off" type="password" placeholder="Paste your workspace owner token" maxlength="4096">
+          </label>
+          <button type="submit" class="btn pri login-submit">Open workspace <span aria-hidden="true">→</span></button>
+          <div class="login-sim"><i data-i="flask"></i><span>Simulation only · Real outreach is off</span></div>
+          <button class="login-alt" type="button" id="useEmail" hidden>Sign in with email</button>
+        </form>
+        <p class="error" role="alert" id="accessError"></p>
+        <nav aria-label="Preview information" class="entry-links"><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Preview terms</a><a href="https://github.com/AumataHQ/harksome" rel="noopener noreferrer" target="_blank">Source (AGPL-3.0)</a></nav>
+      </section>
+      <div class="entry-aside" aria-hidden="true">
+        <p class="entry-display">All ears.</p>
+        <p class="entry-lead">The CRM for teams that work through AI agents.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="shell" class="shell" hidden>
+  <aside id="side">
+    <div class="brand">
+      <img class="brand-lockup" src="/brand/lockup.svg" width="144" height="38" alt="Harksome">
+    </div>
+    <button type="button" class="search" data-do="search" aria-label="Search Harksome"><i data-i="search"></i> Search <kbd>⌘ K</kbd></button>
+    <nav id="nav" aria-label="Workspace"></nav>
+    <button type="button" class="account" id="accountBtn" data-do="workspace">
+      <span class="owner" id="ownerInitial">O</span>
+      <span class="grow"><strong id="ownerName">Workspace owner</strong><small id="workspaceLabel">Workspace</small></span>
+      <i data-i="more"></i>
+    </button>
+  </aside>
+  <header class="mobile">
+    <div class="brand">
+      <img class="brand-lockup" src="/brand/lockup.svg" width="125" height="33" alt="Harksome">
+    </div>
+    <button type="button" data-do="search" aria-label="Search Harksome"><i data-i="search"></i></button>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <nav id="phone" aria-label="Mobile workspace"></nav>
+</div>
+
+<dialog id="pop" aria-labelledby="dt"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

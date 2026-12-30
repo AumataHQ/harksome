@@ -1,0 +1,79 @@
+# Free Self Host stack. Publishes the console on host loopback only.
+# Leave Railway, mail, delivery and payment variables unset.
+name: harksome-selfhost
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./setup.sh to create .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - harksome_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    networks:
+      - internal
+
+  harksome:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: harksome-selfhost:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      COMET_PORT: "4317"
+    networks:
+      - internal
+
+  loopback:
+    build:
+      context: .
+      dockerfile: Dockerfile.loopback
+    image: harksome-selfhost-loopback:local
+    restart: unless-stopped
+    network_mode: "service:harksome"
+    depends_on:
+      - harksome
+
+  gateway:
+    image: harksome-selfhost-loopback:local
+    depends_on:
+      - loopback
+    command: ["socat", "TCP-LISTEN:8080,fork,reuseaddr,bind=0.0.0.0", "TCP:harksome:8080"]
+    ports:
+      - "127.0.0.1:${HARKSOME_PORT:-4317}:8080"
+    networks: [internal, local]
+    restart: unless-stopped
+
+  init:
+    profiles: ["bootstrap"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: harksome-selfhost:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    networks:
+      - internal
+    command: ["/usr/local/bin/comet", "init", "Local workspace"]
+
+networks:
+  local: {}
+  internal:
+    internal: true
+
+volumes:
+  harksome_pgdata:

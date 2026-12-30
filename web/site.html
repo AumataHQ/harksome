@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harksome · The CRM for teams that work through AI agents</title>
+<meta name="description" content="Give your AI agent a shared customer history, a sales pipeline and permission to plan follow-ups. See the decisions that need you.">
+<link rel="canonical" href="https://harksome.com/"><link rel="icon" href="/brand/favicon.svg"><link rel="stylesheet" href="/site.css"><script defer src="/site.js"></script>
+</head><body>
+<header><div class="wrap bar"><a href="/" aria-label="Harksome home"><img class="logo" src="/brand/lockup.svg" alt="Harksome"></a>
+<nav aria-label="Main"><a href="#product">Product</a><a href="#agents">Connect an agent</a><a href="#plans">Plans</a><a href="/help">Help</a></nav>
+<a class="signin" href="https://app.harksome.com/">Sign in</a></div></header>
+<main>
+<section class="hero"><div class="wrap split">
+<div class="lead"><h1>A CRM that<br>listens.</h1>
+<p>Give your AI agent the history behind every conversation. It can plan the next step and bring you the decisions that need a human.</p>
+<div class="buttons"><a class="button" href="https://app.harksome.com/?trial=direct">Start a free trial</a><a class="text" href="#product">Try the example</a></div>
+<small>14 days · No card required · Simulated delivery</small></div>
+<div class="portrait" aria-hidden="true"><div class="hare"></div><div class="slip"><span class="avatar">MR</span><div><b>Maya Reed</b><p>“Can we pick this up in May?”</p></div></div></div>
+</div></section>
+<section class="wrap split block" id="product"><div><h2>One sentence changes the plan.</h2>
+<p>See how an agent could respond to Maya’s reply. Choose a message to change her record and the proposed follow-up.</p>
+<div class="choices" role="group" aria-label="Sample reply"><button aria-pressed="true" data-choice="later">“Can we pick this up in May?”</button><button aria-pressed="false" data-choice="detail">“Could you send pricing?”</button><button aria-pressed="false" data-choice="stop">“Please take me off your list.”</button></div></div>
+<div class="example"><div class="person"><span class="avatar">MR</span><div><b>Maya Reed</b><small>Northwind · Sample contact</small></div></div>
+<div aria-live="polite" id="sample"><small>Contact history</small><p id="reply">Maya asked to revisit the project in May.</p>
+<small>Suggested action</small><h3 id="proposal">Pause follow-ups until May</h3><p id="explain">Cancel the Friday reminder. Ask the agent to check her history again on May 1.</p></div><div class="stamp">Interactive example · No messages sent</div></div>
+</section>
+<section class="ink"><div class="wrap block split" id="agents"><div><h2>Bring your own agent.</h2><p>Connect Codex or another compatible MCP client. Your model runs where you choose. Harksome supplies the customer records and checks each request against the permissions you set.</p><a class="text" href="/help#agent">Read the connection guide</a></div>
+<div class="terminal"><small>Harksome MCP</small><div class="copy"><code>https://app.harksome.com/mcp</code><button id="copy">Copy</button></div><p>Try asking your agent</p><blockquote>“Which deals are waiting on us? Show me the last conversation before you suggest a reply.”</blockquote></div></div></section>
+<section class="wrap block split"><div><h2>Keep the whole story together.</h2><p>Find people, companies, deals, tasks and conversations in one workspace. Review the history behind a suggestion without reconstructing it from a dozen tabs.</p></div>
+<div class="timeline"><small>Sample activity · Northwind</small>
+<ol><li><b>Proposal requested</b><span>Maya asked about annual pricing.</span></li><li><b>Deal updated</b><span>The agent moved Northwind to proposal.</span></li><li><b>Draft ready for review</b><span>Check the offer before it goes out.</span></li></ol></div></section>
+<section class="pale"><div class="wrap block split"><div><h2>You choose how much to delegate.</h2><p>Set authority for each agent. Pause a plan or revoke access when the situation changes.</p><small>Live delivery is off during the trial. LinkedIn messages require individual approval. Invitations are manual.</small></div><div class="modes">
+<details open><summary>Review</summary><p>Read each version of an outreach plan before approving it.</p></details>
+<details><summary>Campaign</summary><p>Grant one agent a campaign, audience, sender, deadline and budget. The agent chooses the timing and message within that scope.</p></details>
+<details><summary>Autonomous</summary><p>Delegate across campaigns for an approved audience with shared limits and an expiration date. Your external agent stays responsible for new decisions.</p></details></div></div></section>
+<section class="wrap block split"><h2>One workspace for each client.</h2><div><p>Switch clients without mixing their records, senders or agent permissions. Use the agency inbox to review pending work across the accounts you manage.</p><a class="text" href="https://app.harksome.com/?trial=agency">Try an agency workspace</a></div></section>
+<section class="wrap block plans" id="plans"><h2>Choose your workspace.</h2><p>Hosted plans start with up to 1,000 contacts and 10 members for 14 days. Agency trials can create up to three workspaces. Trial access never converts to a charge automatically.</p>
+<div class="plan"><div><h3>Self Host</h3>Open source</div><div>Your infrastructure<br>You manage storage and updates</div><div><b>Free</b><a href="/help#self-host">Self-hosting guide</a></div></div>
+<div class="plan"><div><h3>One Company</h3>One team</div><div>1 workspace<br>5 members · 10,000 contacts</div><div><b>$99 / month</b><a href="https://app.harksome.com/?trial=direct">Try One Company</a></div></div>
+<div class="plan"><div><h3>Agency</h3>Multiple clients</div><div>50 workspaces<br>250 members · 250,000 contacts</div><div><b>$499 / month</b><a href="https://app.harksome.com/?trial=agency">Try Agency</a></div></div>
+<small>USD per organization. Bring your own AI subscription. Hosting and provider fees are separate for Self Host. Paid checkout and live campaigns are unavailable during preview.</small></section>
+<section class="wrap block split"><h2>Before you start.</h2><div class="modes">
+<details><summary>Can I use Harksome without an agent?</summary><p>Yes. Use the console to review contacts, campaigns, deals, activity and permissions. Connect an agent when you want it to help.</p></details>
+<details><summary>What happens if my agent goes offline?</summary><p>Saved plans and reminders remain in Harksome. New decisions wait for your agent to reconnect. You can review or pause work in the console.</p></details>
+<details><summary>Will my trial send real messages?</summary><p>No. Use fictional contacts to explore planning and simulated delivery. Harksome can still send requested sign-in and workspace invitation emails.</p></details>
+<details><summary>Where can I get help?</summary><p>Open the <a href="/help">setup guide</a> or request support from your signed-in workspace. Read replies there.</p></details>
+</div></section>
+<section class="end"><div class="wrap block"><h2>All ears.</h2><a class="button" href="https://app.harksome.com/?trial=direct">Start your 14-day trial</a></div></section>
+</main>
+<footer class="wrap bar"><img class="logo" alt="Harksome" src="/brand/lockup.svg"><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Preview terms</a><a href="https://app.harksome.com/">Sign in</a><small>Industrious Bot LLC DBA Harksome</small></footer></body></html>
