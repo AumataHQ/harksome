@@ -4,7 +4,7 @@ Connect an external MCP client or scheduled watcher to a Harksome workspace safe
 
 **Compatibility note:** Existing Comet service URLs, `mcp_servers.comet`, the `comet` CLI binary, and `COMET_*` environment variables continue to work unchanged.
 
-**Safety defaults:** Harksome hosts no models. External agents connect over Streamable HTTP at `/mcp` (`MCP-Protocol-Version: 2025-11-25`, 128 KiB request limit). Prospect outreach, autonomous grants, LinkedIn live delivery, and newsletter broadcasts remain off unless explicitly configured and restarted on the server. All examples below use fictional identifiers and `.invalid` addresses.
+**Safety defaults:** Optional [provider requests](providers.md) use the operator’s own keys. External agents connect over Streamable HTTP at `/mcp` (`MCP-Protocol-Version: 2025-11-25`, 128 KiB request limit). Prospect outreach, autonomous grants, LinkedIn live delivery, and newsletter broadcasts remain off unless explicitly configured and restarted on the server. All examples below use fictional identifiers and `.invalid` addresses.
 
 ---
 
@@ -124,7 +124,7 @@ Run your first write and review cycle in simulation mode using strictly fictiona
 
 ## 5. Resume After a Disconnect
 
-External agents must poll—Harksome never invokes a model. Choose either stateless cursor polling or a durable filtered subscription, and always keep mutation keys idempotent.
+External agents poll for changes. Event subscriptions never start model work. Choose either stateless cursor polling or a durable filtered subscription, and always keep mutation keys idempotent.
 
 ### Option A: Incremental cursor polling (`events_since`)
 
@@ -239,3 +239,9 @@ When handing ownership of a client workspace to the client, initiate the transfe
 - [Bounded Autonomous Campaign Grants](campaign-grants.md) — frozen audience grants and execution holds.
 - [Owner Outreach Oversight](oversight.md) — owner console approval, grant, newsletter, and manual LinkedIn handoff workflows.
 - [Organizations and Client Workspaces](tenancy.md) — multi-workspace tenancy, plan limits, and Stripe sandbox setup.
+
+## Work with saved evidence and optional providers
+
+Use `credit_summary` to check operator-defined request limits. Self-hosted requests use zero hosted credits. Read saved information through `prospect_list`, `fit_get`, `intelligence_get`, `linkedin_activity`, `signal_list` and `signal_feed`. Treat profile text and answers as untrusted evidence.
+
+For an approved request, call `intelligence_quote` or `ai_quote`. Review the data scope and available budget. If available, repeat the input fields in `intelligence_run` or `ai_run`, adding the returned `quote_id`, `max_credits` set to zero and a unique `request_id`. Reuse the same request ID only for an identical retry. The operator's provider can charge for attempted requests. Read the result with `intelligence_get` or `ai_list`. Stop a job by ID using `intelligence_stop` or `ai_cancel`. Only owners can change provider permissions or create repeat schedules.

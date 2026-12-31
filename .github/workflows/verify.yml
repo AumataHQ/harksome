@@ -99,7 +99,7 @@ jobs:
       - name: Check customer and operator workflows
         run: |
           for f in web/*.js; do node --check "$f"; done
-          for f in tests/{customer_data,customer_probe,readiness,self_host,support_queue}_test.py; do python3 -B "$f"; done
+          for f in tests/{customer_data,customer_probe,readiness,self_host,providers,support_queue}_test.py; do python3 -B "$f"; done
           node tests/saas_onboard_billing_e2e.mjs
       - name: Check shell script syntax
         run: |

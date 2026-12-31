@@ -1,0 +1,21 @@
+# Optional Self Host overlay for operator-supplied AI and enrichment providers.
+# Usage: docker compose -f compose.yaml -f compose.providers.yaml up -d
+# Store credentials only in the private gitignored deploy/self-host/.env.
+# Adds outbound egress for harksome only; postgres stays on internal only.
+# Workspace controls start off by default; no keys are sent via the UI.
+services:
+  harksome:
+    environment:
+      HARKSOME_PROVIDER_SCOPE: ${HARKSOME_PROVIDER_SCOPE:-}
+      HARKSOME_PROVIDER_LIMIT: ${HARKSOME_PROVIDER_LIMIT:-}
+      HARKSOME_AI_API_KEY: ${HARKSOME_AI_API_KEY:-}
+      HARKSOME_AI_MODEL: ${HARKSOME_AI_MODEL:-}
+      HARKSOME_AI_BASE_URL: ${HARKSOME_AI_BASE_URL:-}
+      HARKSOME_ENRICH_URL: ${HARKSOME_ENRICH_URL:-}
+      HARKSOME_ENRICH_KEY: ${HARKSOME_ENRICH_KEY:-}
+    networks:
+      - internal
+      - providers
+
+networks:
+  providers: {}

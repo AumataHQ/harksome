@@ -100,6 +100,37 @@ class Comet(unittest.TestCase):
         self.assertIn(self.agent_id, [a["id"] for a in self.overview()["agents"]])
         self.assertIn(other["id"], [a["id"] for a in self.overview(self.other_human)["agents"]])
 
+    def test_local_provider_permissions_and_free_previews(self):
+        # No service credentials are needed to inspect the tool catalog.
+        names = {t["name"] for t in self.rpc("tools/list", {})["tools"]}
+        self.assertTrue({"credit_summary", "ai_quote", "ai_list", "ai_run", "ai_cancel",
+                         "intelligence_get", "intelligence_quote", "intelligence_run",
+                         "intelligence_stop", "signal_list", "signal_feed", "prospect_list",
+                         "fit_get", "linkedin_activity"} <= names)
+        self.assertTrue(names.isdisjoint({"credit_settings", "fit_save", "credit_checkout"}))
+        contact = self.person()["id"]
+        wallet = self.call("credit_summary")
+        self.assertTrue(wallet["byok"])
+        self.assertFalse(wallet["can_manage"])
+        self.assertFalse(wallet["ai_enabled"] or wallet["enrichment_enabled"])
+        for prefix, payload in (("ai", {"action": "draft", "objective": "Summarize a fictional project"}),
+                                ("intelligence", {"action": "research"})):
+            args = {**payload, "contact_id": contact}
+            q = self.call(prefix + "_quote", args)
+            self.assertFalse(q["available"])
+            self.assertEqual(q["credits"], 0)
+            self.mutate(prefix + "_run", {**args, "quote_id": q["quote_id"], "max_credits": 0}, error=True)
+            self.call(prefix + "_quote", args, token=self.other_agent, error=True)
+        self.assertEqual(self.call("ai_list")["items"], [])
+        self.assertEqual(self.call("credit_summary")["history"], wallet["history"])
+        self.assertEqual(self.call("signal_list", {"contact_id": contact})["items"], [])
+        self.call("intelligence_get", {"contact_id": contact}, token=self.other_agent, error=True)
+        self.assertTrue(self.command("credit_summary", {})["can_manage"])
+        self.command("fit_save", {"keywords": ["Design", "Design", "Testing"]})
+        self.assertEqual(self.call("fit_get")["keywords"], ["design", "testing"])
+        self.assertEqual(self.call("fit_get", token=self.other_agent)["keywords"], [])
+        self.command("fit_save", {"keywords": []})
+
     def person(self):
         return self.mutate("contact_create", {
             "name": "Robin " + uid()[:8], "email": uid() + "@example.invalid",

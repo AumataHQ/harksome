@@ -90,14 +90,14 @@ fn email(value: &str) -> Result<String> {
 }
 /// A short per-workspace commit fence keeps the event cursor safe under concurrent writers.
 /// Neither models nor provider calls run while it is held.
-async fn fence(t: &mut PgConnection, w: Uuid) -> Result<()> {
+pub(crate) async fn fence(t: &mut PgConnection, w: Uuid) -> Result<()> {
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 17))")
         .bind(w)
         .execute(t)
         .await?;
     Ok(())
 }
-async fn event(
+pub(crate) async fn event(
     t: &mut PgConnection,
     a: &Actor,
     kind: &str,
@@ -176,7 +176,8 @@ pub async fn run(
             | "plan_get"
             | "outreach_history"
             | "delivery_history"
-    ) && !lifecycle::READS.contains(&name);
+    ) && !lifecycle::READS.contains(&name)
+        && !crate::local_ai::READS.contains(&name);
     let active = !writing || tenants::authorize_command(db, actor, name, &v).await?;
     let mut tx = db.begin().await?;
     let t = &mut *tx;
@@ -263,6 +264,9 @@ pub async fn run(
     Ok(out)
 }
 async fn read(t: &mut PgConnection, a: &Actor, name: &str, v: &Value) -> Result<Value> {
+    if crate::local_ai::READS.contains(&name) {
+        return crate::local_ai::command(t, a, name, v).await;
+    }
     let w = a.workspace_id;
     let limit = v["limit"].as_i64().unwrap_or(25).clamp(1, 100);
     if lifecycle::READS.contains(&name) {
@@ -340,6 +344,9 @@ async fn read(t: &mut PgConnection, a: &Actor, name: &str, v: &Value) -> Result<
     })
 }
 async fn write(t: &mut PgConnection, a: &Actor, name: &str, v: &Value) -> Result<Value> {
+    if crate::local_ai::WRITES.contains(&name) {
+        return crate::local_ai::command(t, a, name, v).await;
+    }
     let w = a.workspace_id;
     let mut contact = None;
     let (kind, result) = match name {

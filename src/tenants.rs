@@ -301,7 +301,7 @@ pub(crate) async fn authorize_command(db: &PgPool, a: &Actor, op: &str, v: &Valu
         return Ok(true);
     };
     let stop = match op {
-        "newsletter_cancel" | "grant_revoke" => true,
+        "newsletter_cancel" | "grant_revoke" | "ai_cancel" | "intelligence_stop" => true,
         "subscription_set" => v["subscribed"] == false,
         "contact_update" => {
             v["suppressed"] == true

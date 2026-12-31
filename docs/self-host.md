@@ -125,3 +125,7 @@ python3 -B tests/self_host_test.py -v
 ```
 
 The tests read the Self Host files, reject published non-loopback ports and hardcoded secrets, and run `docker compose config` when Compose is installed.
+
+## Optional providers
+
+See [provider configuration](providers.md) to enable outbound requests with your own keys. Leave the default network and provider settings unchanged for an offline installation.

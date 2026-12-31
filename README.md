@@ -24,6 +24,12 @@ The default stack runs in simulation on a private Docker network. Only the local
 
 The executable is named `comet` for CLI compatibility. For local development use Rust 1.95, PostgreSQL 18, Node 24+, Chrome and Python. Point `DATABASE_URL` at a disposable local database before running `cargo test --locked`. See the [verification workflow](.github/workflows/verify.yml) for complete prerequisites.
 
+## Optional intelligence
+
+Open **Intelligence** for prospect priorities, fit keywords, saved signals, provider usage and AI drafts. From a contact in **People**, choose **Research & AI** to review evidence, request an update or watch for changes. Set a shared monthly request limit and choose independently whether connected agents can request enrichment or AI.
+
+The default installation has no model or lookup provider. To use these features, [configure your own services](docs/providers.md). They bill you directly. The server never falls back to a Harksome account. Reading saved records and using a connected agent’s own reasoning require no additional keys. Harksome does not deliver generated drafts.
+
 ## License
 
 Copyright 2026 Industrious Bot LLC DBA Harksome. Source is provided under the [GNU Affero General Public License version 3](LICENSE), without warranty. The bundled Public Sans font has its [own license](web/brand/PUBLIC-SANS-LICENSE.txt). If you run a modified version, make its corresponding source available to users through the interface and update the source link to your version.

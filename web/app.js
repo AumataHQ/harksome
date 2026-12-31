@@ -1153,7 +1153,7 @@ async function apiFetch(path, body = null, useKey = false) {
   if (body !== null) {
     opts.method = 'POST';
     opts.headers['Content-Type'] = 'application/json';
-    if (useKey) opts.headers['Idempotency-Key'] = crypto.randomUUID();
+    if (useKey) opts.headers['Idempotency-Key'] = (['ai_run','intelligence_run','ai_cancel','intelligence_stop','fit_save','credit_settings'].includes(body.name) && body.arguments?.request_id) || crypto.randomUUID();
     opts.body = JSON.stringify(body);
   }
   const resp = await fetch(path, opts);
@@ -1903,6 +1903,7 @@ function render() {
         : 'Simulation');
   const simCls = 'sim' + ((prospectsLive || simLive) ? ' live' : (liveMode ? ' restricted' : ''));
   const topRight = '<div class="top-right">' +
+    act('intelligence','Intelligence','btn sm intelligence-launch') +
     act('refreshNow', '', 'iconbtn', 'refresh', 'aria-label="Refresh workspace" title="Refresh workspace"') +
     act('workspace', esc(simLabel), simCls, liveMode ? 'shield' : 'flask') +
     '</div>';
@@ -2616,6 +2617,7 @@ function renderPersonProfile() {
         (companyRec ? navLink('goRecord:' + companyRec.id, companyRec.title) : '<small>' + esc(c.company || 'No company') + '</small>') +
       '</div>' +
       '<div class="tools">' +
+        act('intelligence:' + c.id, 'Research &amp; AI', 'btn sm') +
         act('recordReply:' + c.id, 'Record reply', 'btn sm', 'mail') +
         act('addMemory:' + c.id, 'Add note', 'btn sm', 'note') +
         act('editContact:' + c.id, 'Edit', 'btn sm', 'edit') +
@@ -3280,7 +3282,7 @@ function settingsView() {
   }
   const activeTab = out ? settingsTab : (settingsTab > 2 ? 0 : settingsTab);
   const tabs = chooser(tabLabels, activeTab, 'setTab');
-  const header = '<div class="head"><h1>Settings</h1><div class="head-actions">' + act('helpdesk','Help & support','btn sm') + tabs + '</div></div>';
+  const header = '<div class="head"><h1>Settings</h1><div class="head-actions">' + act('intelligence','Intelligence','btn sm') + act('helpdesk','Help & support','btn sm') + tabs + '</div></div>';
   if (activeTab === 0) return header + (S.tenant?.organization.owner ? act('agentMandates', 'Agent permissions', 'btn') : '') + (S.tenant?.organization.owner && S.tenant.organization.kind === 'agency' ? act('agentLinks', 'Agent workspaces', 'btn') : '') + externalClientsTab();
   if (activeTab === 1) return header + (['owner','admin'].includes(S.tenant?.role) ? act('setupDomain', 'Newsletter domain', 'btn') : '') + accountsTab();
   if (activeTab === 3 && out) return header + outreachAuthorityTab();
@@ -5390,6 +5392,8 @@ async function dispatch(action) {
       return;
 
     // Cross-screen contextual navigation (pushes back stack)
+    case 'intelligence':
+      return globalThis.openIntelligence(p1 || '');
     case 'goContact':
       closeDialog();
       if (!loadedContactById(p1)) {

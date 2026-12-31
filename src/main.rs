@@ -19,6 +19,7 @@ mod agency_agents;
 mod batch;
 mod billing;
 mod brand;
+mod bring_keys;
 mod console;
 mod conversations;
 mod crm;
@@ -28,6 +29,9 @@ mod helpdesk;
 mod inbound;
 mod insights;
 mod live;
+mod local_ai;
+mod local_signals;
+mod local_worker;
 mod login;
 mod mandates;
 mod mcp;
@@ -196,7 +200,9 @@ async fn main() -> Result<()> {
                         "\n;\n",
                         include_str!("../web/mandates.js"),
                         "\n;\n",
-                        include_str!("../web/app.js")
+                        include_str!("../web/app.js"),
+                        "\n;\n",
+                        include_str!("../web/intelligence.js")
                     ),
                 )
             }),
@@ -211,7 +217,9 @@ async fn main() -> Result<()> {
                         "\n",
                         include_str!("../web/tenants.css"),
                         "\n",
-                        include_str!("../web/mandates.css")
+                        include_str!("../web/mandates.css"),
+                        "\n",
+                        include_str!("../web/intelligence.css")
                     ),
                 )
             }),
@@ -251,6 +259,20 @@ async fn main() -> Result<()> {
         eprintln!("Unipile webhook ingress enabled at /webhooks/unipile");
     }
     let (stop, stopping) = tokio::sync::watch::channel(false);
+    let jobs_db = worker_db.clone();
+    let mut jobs_stop = stopping.clone();
+    let mut jobs = tokio::spawn(async move {
+        while !*jobs_stop.borrow() {
+            let busy = local_worker::tick(&jobs_db).await.unwrap_or_else(|_| {
+                eprintln!("Intelligence work deferred");
+                false
+            });
+            tokio::select! {
+                _=jobs_stop.changed()=>break,
+                _=tokio::time::sleep(Duration::from_millis(if busy {250} else {5000}))=>{}
+            }
+        }
+    });
     let mut newsletter = tokio::spawn(crm::outreach::worker(worker_db.clone(), stopping.clone()));
     let mut worker = tokio::spawn(crm::work(worker_db, stopping, worker_health));
     let mut terminate = signal(SignalKind::terminate())?;
@@ -275,6 +297,12 @@ async fn main() -> Result<()> {
         .is_err()
     {
         newsletter.abort();
+    }
+    if tokio::time::timeout(Duration::from_secs(15), &mut jobs)
+        .await
+        .is_err()
+    {
+        jobs.abort();
     }
     Ok(served?)
 }
