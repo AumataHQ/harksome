@@ -130,7 +130,9 @@ pub(crate) async fn contact_data(
 }
 
 fn uuid(v: &Value) -> Result<Uuid> {
-    serde_json::from_value(v.clone()).context("Expected a record ID")
+    v.as_str()
+        .and_then(|s| Uuid::try_parse(s).ok())
+        .context("Expected a record ID")
 }
 fn flag(v: &Value, key: &str) -> Result<bool> {
     v[key].as_bool().context("Choose true or false")
@@ -138,8 +140,27 @@ fn flag(v: &Value, key: &str) -> Result<bool> {
 fn number(v: &Value, key: &str, fallback: i32) -> Result<i32> {
     match v.get(key) {
         None | Some(Value::Null) => Ok(fallback),
-        Some(n) => Ok(serde_json::from_value(n.clone()).context("Expected a whole number")?),
+        Some(n) => n
+            .as_i64()
+            .and_then(|i| i32::try_from(i).ok())
+            .context("Expected a whole number"),
     }
+}
+fn fit_keywords(v: &Value) -> Result<Vec<String>> {
+    let words = v.as_array().context("Enter a list of keywords")?;
+    ensure!(words.len() <= 20, "Use up to 20 short keywords");
+    let mut clean = Vec::with_capacity(words.len());
+    for word in words {
+        let s = word.as_str().context("Enter a list of keywords")?;
+        ensure!(
+            !s.trim().is_empty() && s.chars().count() <= 64 && !s.chars().any(char::is_control),
+            "Use up to 20 short keywords"
+        );
+        clean.push(s.trim().to_lowercase());
+    }
+    clean.sort();
+    clean.dedup();
+    Ok(clean)
 }
 async fn jobs(
     t: &mut PgConnection,
@@ -353,19 +374,7 @@ pub(crate) async fn command(
         }
         "fit_save" => {
             ensure!(manage, "Owner access required");
-            let words: Vec<String> = serde_json::from_value(v["keywords"].clone())
-                .context("Enter a list of keywords")?;
-            ensure!(
-                words.len() <= 20
-                    && words.iter().all(|s| !s.trim().is_empty()
-                        && s.chars().count() <= 64
-                        && !s.chars().any(char::is_control)),
-                "Use up to 20 short keywords"
-            );
-            let mut clean: Vec<String> =
-                words.into_iter().map(|s| s.trim().to_lowercase()).collect();
-            clean.sort();
-            clean.dedup();
+            let clean = fit_keywords(&v["keywords"])?;
             sqlx::query("INSERT INTO local_controls(workspace_id,keywords) VALUES ($1,$2) ON CONFLICT(workspace_id) DO UPDATE SET keywords=$2")
  .bind(w).bind(&clean).execute(&mut *t).await?;
             json!({"saved":true,"count":clean.len()})
@@ -416,6 +425,42 @@ pub(crate) async fn command(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ids_and_limits_require_typed_inputs() {
+        let id = Uuid::new_v4();
+        assert_eq!(uuid(&json!(id)).unwrap(), id);
+        for invalid in [json!("bad"), json!([id]), json!(null)] {
+            assert!(uuid(&invalid).is_err());
+        }
+        for n in [
+            json!(1.5),
+            json!("3"),
+            json!(2147483648_i64),
+            json!(-2147483649_i64),
+        ] {
+            assert!(number(&json!({"runs": n}), "runs", 1).is_err());
+        }
+        assert_eq!(number(&json!({"runs": 5}), "runs", 1).unwrap(), 5);
+        assert_eq!(number(&json!({}), "runs", 1).unwrap(), 1);
+    }
+    #[test]
+    fn keywords_are_bounded_before_normalization() {
+        for invalid in [
+            json!("a"),
+            json!(["ok", null]),
+            json!([" "]),
+            json!(["a\nb"]),
+            json!(["b".repeat(65)]),
+            json!(vec!["same"; 21]),
+        ] {
+            assert!(fit_keywords(&invalid).is_err());
+        }
+        assert!(fit_keywords(&json!([])).unwrap().is_empty());
+        assert_eq!(
+            fit_keywords(&json!([" Tech ", "tech", "Apps"])).unwrap(),
+            ["apps", "tech"]
+        );
+    }
     #[test]
     fn operator_scope_follows_neither_a_transfer_nor_a_new_signup() {
         let w = Uuid::new_v4();
