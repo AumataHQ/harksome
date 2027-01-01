@@ -1452,6 +1452,24 @@ mod tests {
             bad_env.insert(key.to_owned(), bad_val.to_owned());
             assert!(AiConfig::from_lookup(|k| bad_env.get(k).cloned()).is_err());
         }
+
+        // Enrichment config also hides its key and needs both values.
+        let enrich_env = HashMap::from([
+            (
+                ENRICH_URL_ENV.to_owned(),
+                "https://enrich.example.invalid/v1/contact".to_owned(),
+            ),
+            (ENRICH_KEY_ENV.to_owned(), FICTIONAL_ENRICH_KEY.to_owned()),
+        ]);
+        let enrich_cfg = EnrichmentConfig::from_lookup(|k| enrich_env.get(k).cloned()).unwrap();
+        let enrich_debug = format!("{enrich_cfg:?}");
+        assert!(!enrich_debug.contains(FICTIONAL_ENRICH_KEY));
+        assert!(enrich_debug.contains("[REDACTED]"));
+        for missing in [ENRICH_URL_ENV, ENRICH_KEY_ENV] {
+            let mut bad_env = enrich_env.clone();
+            bad_env.remove(missing);
+            assert!(EnrichmentConfig::from_lookup(|k| bad_env.get(k).cloned()).is_err());
+        }
     }
 
     #[test]
@@ -1995,6 +2013,31 @@ mod tests {
                 .get("linkedin_url")
                 .is_none()
         );
+
+        // 1b. A missing signals list and an empty result are valid; empty inputs and
+        // tool-call-only AI replies are not.
+        assert_eq!(
+            normalize_enrichment_response(
+                br#"{"profile":{"headline":"CTO"}}"#,
+                FICTIONAL_ENRICH_KEY,
+            )
+            .unwrap(),
+            json!({"profile": {"headline": "CTO"}, "signals": []})
+        );
+        assert_eq!(
+            normalize_enrichment_response(b"{}", FICTIONAL_ENRICH_KEY).unwrap(),
+            json!({"profile": {}, "signals": []})
+        );
+        assert!(build_enrichment_contact(&json!({})).is_err());
+        assert!(build_enrichment_contact(&json!("not-an-object")).is_err());
+        assert!(
+            parse_ai_response(
+                br#"{"choices":[{"message":{"content":null,"tool_calls":[{"id":"1"}]}}]}"#,
+                FICTIONAL_AI_KEY,
+            )
+            .is_err()
+        );
+        assert!(sanitize_objective("   ").is_err());
 
         // 2. Unrecognized arbitrary JSON fails closed.
         let bad_srv = MockServer::start(

@@ -543,6 +543,80 @@ async function verifyOutreach() {
   }
 }
 
+// Saved provider requests are stubbed in the page, so no provider is contacted. The job list is
+// reloaded while the request is still being saved; its controls must work once saving finishes.
+async function verifyIntelligenceControls(browser, contactId) {
+  await browser.eval(`(() => {
+    const realFetch = apiFetch;
+    const jobs = { intel: [], ai: [] };
+    globalThis.restoreApiFetch = () => { apiFetch = realFetch; };
+    const quote = { available: true, quote_id: crypto.randomUUID(), requests: 1, total_requests: 1, remaining: 9 };
+    const answers = {
+      credit_summary: () => ({
+        ai_enabled: true, enrichment_enabled: true, ai_available: true, enrichment_available: true,
+        can_manage: true, monthly_limit: 10, operator_limit: 10, history: [...jobs.intel, ...jobs.ai]
+      }),
+      intelligence_get: () => ({ profile: {}, signals: [], score: null, watching: false, jobs: jobs.intel }),
+      intelligence_quote: () => quote,
+      ai_quote: () => quote,
+      ai_list: () => ({ items: jobs.ai }),
+      intelligence_run: args => {
+        jobs.intel = [{ id: 'intel-job', action: args.action, status: 'queued', contact_id: args.contact_id, created_at: new Date().toISOString() }];
+        return { status: 'queued' };
+      },
+      ai_run: args => {
+        jobs.ai = [{ id: 'ai-job', action: args.action, status: 'queued', objective: args.objective, created_at: new Date().toISOString() }];
+        return { status: 'queued' };
+      }
+    };
+    apiFetch = async (path, body, useKey) => {
+      const answer = path === '/api/command' && answers[body?.name];
+      return answer ? answer(body.arguments) : realFetch(path, body, useKey);
+    };
+    openIntelligence(${JSON.stringify(contactId)}, { tab: 'contact' });
+  })()`);
+
+  // Checked in the page at the moment the preview closes, before background polling can repaint it.
+  const runAndReadControls = (box, run, stop) => browser.eval(`new Promise((resolve, reject) => {
+    const deadline = Date.now() + 3000;
+    document.querySelector('[data-intel-action="${run}"]').click();
+    const check = () => {
+      if (!document.querySelector('[data-intel-quote-box="${box}"]')) {
+        const buttons = [...document.querySelectorAll('[data-intel-action="${stop}"]')];
+        const save = document.querySelector('[data-intel-action="settings-save"]');
+        resolve({
+          count: buttons.length,
+          disabled: buttons.filter(button => button.disabled).length,
+          saveDisabled: save.disabled,
+          saveText: save.textContent
+        });
+      } else if (Date.now() > deadline) reject(new Error('${run} did not finish'));
+      else setTimeout(check, 5);
+    };
+    check();
+  })`);
+  const ready = { count: 2, disabled: 0, saveDisabled: false, saveText: 'Save settings' };
+
+  await browser.click('[data-intel-action="intel-quote"]');
+  await browser.click('#intelConsentEnrich');
+  assert.deepEqual(
+    await runAndReadControls('intelligence', 'intel-run', 'intel-stop'), ready,
+    'Stop and Save settings are usable as soon as an enrichment request is saved'
+  );
+
+  await browser.click('#intel-tab-ai');
+  await browser.type('#intelAiObjective', 'Summarize this fictional contact');
+  await browser.click('[data-intel-action="ai-quote"]');
+  await browser.click('#intelConsentAi');
+  assert.deepEqual(
+    await runAndReadControls('ai', 'ai-run', 'ai-cancel'), ready,
+    'Cancel and Save settings are usable as soon as an AI request is saved'
+  );
+
+  await browser.eval('(() => { restoreApiFetch(); closeDialog(); })()');
+  await browser.waitFor('!document.getElementById("pop").open', 'Intelligence dialog closed');
+}
+
 async function run() {
   if (process.env.COMET_OVERSIGHT_TEST === '1') return verifyOutreach();
   const fx = await seedRichWorkspace();
@@ -1020,6 +1094,8 @@ async function run() {
 
     const audAfterAdd = await mcp('audience_get', { id: boundedAudience.id });
     assert.deepEqual([...audAfterAdd.contact_ids].sort(), [oldContact.id, fx.priya.id, fx.jamie.id].sort(), 'Unloaded audience member preserved when adding a loaded contact');
+
+    await verifyIntelligenceControls(browser, fx.priya.id);
 
     assert.deepEqual(browser.errors, [], `Uncaught browser errors: ${browser.errors.join('; ')}`);
     console.log('ALL E2E CHECKS PASSED (desktop + phone + keyboard + search + back nav + empty states + bounded unloaded-link preservation + MCP parity)');

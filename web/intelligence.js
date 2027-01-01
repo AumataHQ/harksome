@@ -395,6 +395,18 @@
     return res;
   }
 
+  // Data reloaded during a mutation is drawn with its controls disabled, so redraw every
+  // section that reads sess.mutating once the mutation ends.
+  function syncMutationState(sess) {
+    if (!isSessionCurrent(sess)) return;
+    renderIntelQuoteBox(sess);
+    renderAiQuoteBox(sess);
+    renderContactJobsSection(sess);
+    renderAiHistory(sess);
+    renderSettingsData(sess, false);
+    if (sess.refs.fitSaveBtn) sess.refs.fitSaveBtn.disabled = !sess.fit?.can_manage || sess.mutating;
+  }
+
   // ---------- Feedback helpers ----------
 
   function setFeedback(sess, statusText = '', errorText = '') {
@@ -1049,7 +1061,7 @@
     } finally {
       if (isSessionCurrent(sess)) {
         sess.mutating = false;
-        renderIntelQuoteBox(sess);
+        syncMutationState(sess);
       }
     }
   }
@@ -1508,9 +1520,7 @@
       if (isSessionCurrent(sess)) {
         sess.mutating = false;
         sess.cancellingId = '';
-        renderContactJobsSection(sess);
-        renderAiHistory(sess);
-        renderSettingsHistory(sess);
+        syncMutationState(sess);
       }
     }
   }
@@ -1641,7 +1651,7 @@
     } finally {
       if (isSessionCurrent(sess)) {
         sess.mutating = false;
-        if (sess.refs.fitSaveBtn) sess.refs.fitSaveBtn.disabled = !sess.fit?.can_manage;
+        syncMutationState(sess);
       }
     }
   }
@@ -2041,7 +2051,7 @@
     } finally {
       if (isSessionCurrent(sess)) {
         sess.mutating = false;
-        renderAiQuoteBox(sess);
+        syncMutationState(sess);
       }
     }
   }
@@ -2448,7 +2458,7 @@
     } finally {
       if (isSessionCurrent(sess)) {
         sess.mutating = false;
-        renderSettingsData(sess, false);
+        syncMutationState(sess);
       }
     }
   }

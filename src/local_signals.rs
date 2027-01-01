@@ -2366,6 +2366,16 @@ mod tests {
             false,
         )
         .await;
+        let unenriched = seed_contact(
+            &db,
+            ws_a,
+            "Dana Unenriched",
+            "dana.empty@example.invalid",
+            "Northwind Labs",
+            "PRIVATE_NOTE_EMPTY",
+            false,
+        )
+        .await;
         let other_ws_contact = seed_contact(
             &db,
             ws_b,
@@ -2572,7 +2582,21 @@ mod tests {
         .unwrap();
         assert!(suppressed_intel["score"].is_null());
 
-        // 2. prospect_list excludes suppressed, merged, and other-tenant contacts.
+        // A contact with no provider data reads as empty and unscored.
+        let unenriched_intel = read(
+            &mut tx,
+            &owner_a,
+            "intelligence_get",
+            &json!({ "contact_id": unenriched }),
+            true,
+        )
+        .await
+        .unwrap();
+        assert_eq!(unenriched_intel["profile"], json!({}));
+        assert!(unenriched_intel["score"].is_null());
+        assert_eq!(unenriched_intel["watching"], false);
+
+        // 2. prospect_list excludes suppressed, merged, unenriched, and other-tenant contacts.
         let prospects = read(&mut tx, &owner_a, "prospect_list", &json!({}), true)
             .await
             .unwrap();
